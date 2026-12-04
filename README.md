@@ -7,7 +7,125 @@ Medallion-architecture pipeline on **AdventureWorks sales data** (10 CSVs, 56K o
 flowchart LR
   A[GitHub raw CSVs] -->|ADF Lookup + ForEach + Copy| B[(Bronze<br/>raw CSV)]
   B -->|Databricks: cleanse, type, dedupe, DQ gates| C[(Silver<br/>Delta)]
-  C -->|Databricks: star schema| D[(Gold<br/>Parquet)]
+  C -->|Databricks: star schema| D[(Gold<br/>Parquet)]# Azure Data Engineering Platform: Sales Analytics
+
+**An end-to-end cloud data pipeline that turns raw sales files into business-ready analytics, built on Azure with the Medallion (Bronze / Silver / Gold) architecture.**
+
+![Azure](https://img.shields.io/badge/Azure-0078D4?logo=microsoftazure&logoColor=white)
+![Databricks](https://img.shields.io/badge/Databricks-FF3621?logo=databricks&logoColor=white)
+![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white)
+![Delta Lake](https://img.shields.io/badge/Delta%20Lake-00ADD4)
+![SQL](https://img.shields.io/badge/SQL-336791)
+![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?logo=powerbi&logoColor=black)
+
+---
+
+## Project at a glance
+
+| | |
+|---|---|
+| **Goal** | Give a sales team trustworthy, ready-to-report data from messy raw files |
+| **Data** | AdventureWorks sales: 10 CSV files, 56,046 order lines, 2015 to mid-2017 |
+| **Stack** | Azure Data Factory, ADLS Gen2, Azure Databricks (PySpark, Delta Lake), Azure Synapse (serverless SQL), Power BI |
+| **Result** | Clean star-schema data whose totals match an independent calculation: **$24.9M revenue, 25,164 orders** |
+| **Quality** | 11 automated data-quality checks and 4 unit tests, all passing |
+
+**Status:** The transformation logic, data-quality checks and tests were run end to end on the real data. The Azure configuration files (ADF, Databricks notebooks, Synapse SQL, infrastructure code) are written and ready to deploy.
+
+---
+
+## The problem
+
+Raw business data arrives as separate files with inconsistent formats, text-encoded numbers, placeholder values and no guarantee of quality. Analysts cannot report on it directly. This project automates the path from raw files to reliable reporting tables.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Source files<br/>on GitHub] -->|Azure Data Factory| B[(Bronze<br/>raw copy)]
+  B -->|Databricks + PySpark<br/>clean, validate| C[(Silver<br/>cleaned Delta tables)]
+  C -->|Databricks + PySpark<br/>model| D[(Gold<br/>star schema)]
+  D -->|Synapse SQL views| E[Power BI<br/>dashboards]
+```
+
+| Layer | What it holds | What happens here |
+|---|---|---|
+| **Bronze** | Raw files, exactly as received | Azure Data Factory copies each file in. Nothing is changed, so the original is always available. |
+| **Silver** | Cleaned, typed tables | Fixes data types, removes duplicates, standardises values, and runs 11 quality checks that stop the pipeline if data is bad. |
+| **Gold** | Business-ready star schema | Sales and returns facts plus date, customer, product and territory dimensions, ready for SQL and Power BI. |
+
+## Key results
+
+- **Reliable numbers:** revenue of $24,914,586.82 and profit of $10,457,715.43 match an independent calculation to the cent.
+- **Data quality enforced:** no orphan keys, no duplicate order lines, and bad data is blocked before it reaches reporting.
+- **Business insights available:**
+  - Revenue grew from $6.4M (2015) to $9.3M (2016); 2017 reached $9.2M in only six months.
+  - Bikes generate about 95% of revenue; Accessories have the best margin (about 63%).
+  - The United States and Australia are the largest markets.
+  - About 2.2% of units sold were returned.
+
+## Data problems solved
+
+| Problem in the raw data | Fix |
+|---|---|
+| Customer file uses a different text encoding (accented names) | Read with the correct encoding; copy files byte-for-byte in Bronze |
+| Income stored as text like `"$90,000 "` | Strip symbols and convert to a number |
+| Placeholder `"0"` used for product size and style | Replaced with `N/A` |
+| Dates stored as text | Converted to proper dates |
+| Sales split across three yearly files | Combined into one table with a unique key per order line |
+| Rounding drift found during testing (revenue was $3.16 off) | Kept full 4-decimal precision so totals reconcile exactly |
+
+## Skills demonstrated
+
+- **Cloud data engineering:** Azure Data Factory pipelines (metadata-driven, parameterised), ADLS Gen2 data lake design, Azure Databricks
+- **Data processing:** PySpark, Delta Lake, data cleansing and validation
+- **Data modelling:** dimensional modelling (star schema), fact and dimension design
+- **SQL and analytics:** Synapse serverless SQL views, DAX measures for Power BI
+- **Engineering practice:** unit testing, automated data-quality gates, CI workflow, infrastructure as code (Bicep), secrets in Key Vault, least-privilege access
+
+## Repository structure
+
+```
+config/        list of source files that drives ingestion
+adf/           Data Factory pipeline, datasets, linked services, daily trigger
+databricks/    PySpark transformations, quality checks, notebooks
+synapse/       SQL setup and Gold-layer views
+powerbi/       DAX measures
+infra/         Bicep template for the Azure resources
+tests/         unit tests
+docs/          data dictionary and dashboard specification
+data/          the source CSV files
+```
+
+## Run it yourself
+
+**Locally (no Azure account needed):**
+```bash
+pip install -r requirements.txt
+python scripts/run_local.py data out     # runs Bronze -> Silver -> Gold and prints row counts and totals
+pytest                                   # runs the unit tests
+```
+
+**On Azure:** deploy `infra/main.bicep`, import the `adf/` folder into Data Factory, connect the Databricks notebooks, then run `synapse/01_setup.sql` and `synapse/02_gold_views.sql`. Replace the `<placeholders>` in the config files with your own resource names.
+
+## Design choices
+
+- **Metadata-driven ingestion:** adding a new source file is one line in `config/sources.json`, not a new pipeline.
+- **Testable code:** transformations are plain functions, so the same code runs in notebooks and in unit tests.
+- **Fail early:** data-quality checks stop the pipeline before bad data reaches Gold.
+- **Cost-conscious:** serverless SQL and small job clusters keep running costs low.
+
+## Known limitations and next steps
+
+- Loads are full refreshes, which suits this fixed dataset. For live data, the next step is incremental loading with Delta `MERGE`.
+- Revenue uses the current product price because the source has no price history.
+- Planned: failure alerts and a run-log table, and dashboard screenshots after the first Azure deployment.
+
+<!-- Add Power BI and ADF screenshots here after deployment. -->
+
+---
+
+**Author:** [Your Name] | [LinkedIn](https://www.linkedin.com/in/your-profile) | [your.email@example.com](mailto:your.email@example.com)
   D -->|external views| E[Synapse serverless SQL]
   E --> F[Power BI]
   KV[Key Vault + Managed Identity + RBAC] -.-> B & C & D
