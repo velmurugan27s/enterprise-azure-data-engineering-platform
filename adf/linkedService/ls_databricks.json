@@ -1,0 +1,13 @@
+{
+  "name": "ls_databricks",
+  "properties": {
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://<workspace>.azuredatabricks.net",
+      "accessToken": { "type": "AzureKeyVaultSecret", "store": { "referenceName": "ls_keyvault", "type": "LinkedServiceReference" }, "secretName": "databricks-token" },
+      "newClusterNodeType": "Standard_DS3_v2",
+      "newClusterNumOfWorker": "1",
+      "newClusterVersion": "14.3.x-scala2.12"
+    }
+  }
+}
