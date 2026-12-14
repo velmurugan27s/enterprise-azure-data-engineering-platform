@@ -1,0 +1,12 @@
+[
+  {"file_name": "AdventureWorks_Calendar.csv",           "entity": "calendar"},
+  {"file_name": "AdventureWorks_Customers.csv",          "entity": "customers"},
+  {"file_name": "AdventureWorks_Product_Categories.csv","entity": "product_categories"},
+  {"file_name": "AdventureWorks_Product_Subcategories.csv","entity": "product_subcategories"},
+  {"file_name": "AdventureWorks_Products.csv",           "entity": "products"},
+  {"file_name": "AdventureWorks_Returns.csv",            "entity": "returns"},
+  {"file_name": "AdventureWorks_Sales_2015.csv",         "entity": "sales"},
+  {"file_name": "AdventureWorks_Sales_2016.csv",         "entity": "sales"},
+  {"file_name": "AdventureWorks_Sales_2017.csv",         "entity": "sales"},
+  {"file_name": "AdventureWorks_Territories.csv",        "entity": "territories"}
+]
