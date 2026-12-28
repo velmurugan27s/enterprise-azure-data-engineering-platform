@@ -1,0 +1,15 @@
+-- Model: fact_sales[date_key]->dim_date, [product_key]->dim_product, [customer_key]->dim_customer, [territory_key]->dim_territory
+-- fact_returns relates to dim_date (date_key), dim_product, dim_territory. Mark dim_date[date] as the date table.
+Total Revenue = SUM(fact_sales[revenue])
+Total Cost    = SUM(fact_sales[cost])
+Total Profit  = SUM(fact_sales[profit])
+Profit Margin % = DIVIDE([Total Profit], [Total Revenue])
+Total Orders  = DISTINCTCOUNT(fact_sales[order_number])
+Units Sold    = SUM(fact_sales[order_quantity])
+Avg Order Value = DIVIDE([Total Revenue], [Total Orders])
+Active Customers = DISTINCTCOUNT(fact_sales[customer_key])
+Units Returned = SUM(fact_returns[return_quantity])
+Return Rate % = DIVIDE([Units Returned], [Units Sold])
+Revenue LY = CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(dim_date[date]))
+Revenue YoY % = DIVIDE([Total Revenue] - [Revenue LY], [Revenue LY])
+Revenue YTD = TOTALYTD([Total Revenue], dim_date[date])
