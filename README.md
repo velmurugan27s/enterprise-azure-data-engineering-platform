@@ -1,110 +1,227 @@
-# Azure Data Engineering Platform: Sales Analytics
+# Azure Data Engineering Platform – Sales Analytics
 
-**An end-to-end cloud data pipeline that turns raw sales files into business-ready analytics, built on Azure with the Medallion (Bronze / Silver / Gold) architecture.**
+An end-to-end Azure data engineering project that transforms raw AdventureWorks sales data into clean, reliable and analytics-ready datasets using the **Medallion Architecture (Bronze, Silver and Gold)**.
 
-**Tech stack:** Azure Data Factory | ADLS Gen2 | Azure Databricks | PySpark | Delta Lake | Azure Synapse (serverless SQL) | Power BI | Bicep | GitHub Actions
+Built using Azure Data Factory, Azure Data Lake Storage Gen2, Azure Databricks, PySpark, Delta Lake, Azure Synapse Analytics and Power BI.
 
----
+## Project Overview
 
-## Project at a glance
+The goal of this project is to build a scalable data pipeline that ingests raw sales data, performs data cleaning and validation, and prepares business-ready datasets for analytics and reporting.
 
-| Item | Details |
+| Category | Details |
 |---|---|
-| Goal | Give a sales team trustworthy, ready-to-report data from messy raw files |
-| Data | AdventureWorks sales: 10 CSV files, 56,046 order lines, 2015 to mid-2017 |
-| Result | Clean star-schema data whose totals match an independent calculation: $24.9M revenue, 25,164 orders |
-| Quality | 11 automated data-quality checks and 4 unit tests, all passing |
-
-**Status:** The transformation logic, data-quality checks and tests were run end to end on the real data. The Azure configuration files (Data Factory, Databricks notebooks, Synapse SQL, infrastructure code) are written and ready to deploy.
-
----
-
-## The problem
-
-Raw business data arrives as separate files with inconsistent formats, text-encoded numbers, placeholder values and no guarantee of quality. Analysts cannot report on it directly. This project automates the path from raw files to reliable reporting tables.
+| Source | AdventureWorks Sales Dataset |
+| Data | 10 CSV files covering 2015–2017 |
+| Records | 56,046 order lines |
+| Architecture | Medallion Architecture |
+| Processing | PySpark and Delta Lake |
+| Data Warehouse | Azure Synapse Analytics |
+| Reporting | Power BI |
 
 ## Architecture
 
-![Architecture diagram](docs/architecture.png)
+```text
+       AdventureWorks CSV Files
+                  |
+                  v
+         Azure Data Factory
+             (Ingestion)
+                  |
+                  v
+       Azure Data Lake Storage
+               (Bronze)
+                  |
+                  v
+          Azure Databricks
+               (PySpark)
+                  |
+                  v
+           Delta Lake
+            (Silver)
+                  |
+                  v
+        Data Transformation
+                  |
+                  v
+             Gold Layer
+           (Star Schema)
+                  |
+                  v
+       Azure Synapse Analytics
+                  |
+                  v
+              Power BI
+           (Visualization)
+```
 
-In words: Source files on GitHub, then Azure Data Factory, then Bronze (raw), then Silver (cleaned), then Gold (star schema), then Synapse SQL views, then Power BI.
+## Medallion Architecture
 
-| Layer | What it holds | What happens here |
-|---|---|---|
-| Bronze | Raw files, exactly as received | Azure Data Factory copies each file in. Nothing is changed, so the original is always available. |
-| Silver | Cleaned, typed tables | Fixes data types, removes duplicates, standardises values, and runs 11 quality checks that stop the pipeline if data is bad. |
-| Gold | Business-ready star schema | Sales and returns facts plus date, customer, product and territory dimensions, ready for SQL and Power BI. |
-
-## Key results
-
-- **Reliable numbers:** revenue of $24,914,586.82 and profit of $10,457,715.43 match an independent calculation to the cent.
-- **Data quality enforced:** no orphan keys, no duplicate order lines, and bad data is blocked before it reaches reporting.
-- **Business insights available:**
-  - Revenue grew from $6.4M (2015) to $9.3M (2016); 2017 reached $9.2M in only six months.
-  - Bikes generate about 95% of revenue; Accessories have the best margin (about 63%).
-  - The United States and Australia are the largest markets.
-  - About 2.2% of units sold were returned.
-
-## Data problems solved
-
-| Problem in the raw data | Fix |
+| Layer | Description |
 |---|---|
-| Customer file uses a different text encoding (accented names) | Read with the correct encoding; copy files byte-for-byte in Bronze |
-| Income stored as text like "$90,000 " | Strip symbols and convert to a number |
-| Placeholder "0" used for product size and style | Replaced with "N/A" |
-| Dates stored as text | Converted to proper dates |
-| Sales split across three yearly files | Combined into one table with a unique key per order line |
-| Rounding drift found during testing (revenue was $3.16 off) | Kept full 4-decimal precision so totals reconcile exactly |
+| Bronze | Stores raw source files without modifying the original data. |
+| Silver | Cleans data, handles missing values, standardizes formats and performs data-quality checks. |
+| Gold | Organizes transformed data into fact and dimension tables for business analytics. |
 
-## Skills demonstrated
+## Key Features
 
-- **Cloud data engineering:** Azure Data Factory pipelines (metadata-driven, parameterised), ADLS Gen2 data lake design, Azure Databricks
-- **Data processing:** PySpark, Delta Lake, data cleansing and validation
-- **Data modelling:** dimensional modelling (star schema), fact and dimension design
-- **SQL and analytics:** Synapse serverless SQL views, DAX measures for Power BI
-- **Engineering practice:** unit testing, automated data-quality checks, CI workflow, infrastructure as code (Bicep), secrets in Key Vault, least-privilege access
+- **Data Ingestion:** Ingests AdventureWorks CSV datasets using Azure Data Factory.
+- **Metadata-Driven Pipeline:** Uses configuration-driven source definitions to manage ingestion.
+- **Data Lake:** Organizes data using Bronze, Silver and Gold layers in ADLS Gen2.
+- **Data Transformation:** Uses PySpark and Databricks notebooks for data cleaning and transformation.
+- **Data Quality:** Implements automated checks to validate data before loading analytical datasets.
+- **Data Modelling:** Designs a star schema with sales and returns fact tables and supporting dimensions.
+- **Data Warehousing:** Creates analytical SQL views using Azure Synapse Analytics.
+- **Business Analytics:** Includes Power BI DAX measures for sales reporting.
+- **Infrastructure as Code:** Includes Azure Bicep infrastructure configuration.
+- **Testing:** Includes Python unit tests and a GitHub Actions workflow.
 
-## Repository structure
+## Business Insights
 
-~~~text
-config/        list of source files that drives ingestion
-adf/           Data Factory pipeline, datasets, linked services, daily trigger
-databricks/    PySpark transformations, quality checks, notebooks
-synapse/       SQL setup and Gold-layer views
-powerbi/       DAX measures
-infra/         Bicep template for the Azure resources
-tests/         unit tests
-docs/          architecture diagram, data dictionary, dashboard specification
-data/          the source CSV files
-~~~
+The processed sales data provides the following insights:
 
-## Run it yourself
+- Total revenue: **$24.91 million**
+- Total profit: **$10.45 million**
+- Total orders: **25,164**
+- Bikes contribute approximately **95% of revenue**.
+- Accessories have the highest profit margin.
+- The United States and Australia are the largest markets.
+- Approximately **2.2% of units sold were returned**.
 
-**Locally (no Azure account needed):**
+## Data Quality and Validation
 
-~~~bash
+The project addresses common data issues found in raw business datasets:
+
+- Handles different CSV encodings.
+- Converts text-based numbers into numeric data types.
+- Standardizes missing and placeholder values.
+- Converts text-based dates into proper date formats.
+- Removes duplicate records.
+- Validates relationships between fact and dimension tables.
+- Maintains numeric precision to ensure accurate business totals.
+
+**Validation results:** 11 automated data-quality checks and 4 unit tests passed in local execution.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Cloud | Microsoft Azure |
+| Orchestration | Azure Data Factory |
+| Storage | Azure Data Lake Storage Gen2 |
+| Processing | Azure Databricks, Apache Spark, PySpark |
+| Data Format | Delta Lake |
+| Data Warehouse | Azure Synapse Analytics |
+| Visualization | Power BI, DAX |
+| Programming | Python, SQL |
+| Infrastructure | Azure Bicep |
+| Testing | Pytest |
+| CI/CD | GitHub Actions |
+| Version Control | Git, GitHub |
+
+## Repository Structure
+
+```text
+azure-data-engineering-platform/
+│
+├── adf/
+│   ├── dataset/
+│   ├── linkedService/
+│   ├── pipeline/
+│   └── trigger/
+│
+├── config/
+│   └── sources.json
+│
+├── databricks/
+│   ├── notebooks/
+│   └── src/
+│       ├── transformations.py
+│       ├── quality_checks.py
+│       └── pipeline.py
+│
+├── data/
+│   └── AdventureWorks CSV files
+│
+├── docs/
+│   ├── data_dictionary.md
+│   └── powerbi_dashboard_spec.md
+│
+├── infra/
+│   └── main.bicep
+│
+├── powerbi/
+│   └── measures.dax
+│
+├── scripts/
+│   └── run_local.py
+│
+├── synapse/
+│   ├── 01_setup.sql
+│   └── 02_gold_views.sql
+│
+├── tests/
+│   └── test_transformations.py
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## Run Locally
+
+The transformation logic and tests can be executed locally without an Azure account.
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/velmurugan27s/enterprise-azure-data-engineering-platform.git
+
+cd enterprise-azure-data-engineering-platform
+```
+
+**2. Install dependencies**
+
+```bash
 pip install -r requirements.txt
+```
+
+**3. Run the data pipeline**
+
+```bash
 python scripts/run_local.py data out
+```
+
+**4. Run unit tests**
+
+```bash
 pytest
-~~~
+```
 
-The first command installs the tools. The second runs Bronze, Silver and Gold and prints row counts and totals. The third runs the unit tests.
+## Design Decisions
 
-**On Azure:** deploy `infra/main.bicep`, import the `adf/` folder into Data Factory, connect the Databricks notebooks, then run `synapse/01_setup.sql` and `synapse/02_gold_views.sql`. Replace the placeholders written in angle brackets in the config files with your own resource names.
+- **Metadata-driven ingestion:** Source definitions are maintained in a configuration file.
+- **Medallion Architecture:** Separates raw, cleaned and business-ready datasets.
+- **Reusable transformations:** Keeps transformation logic separate from notebook orchestration.
+- **Data quality validation:** Identifies invalid data before it reaches analytical tables.
+- **Full refresh strategy:** Uses full data refreshes for the current fixed dataset.
 
-## Design choices
+## Future Improvements
 
-- **Metadata-driven ingestion:** adding a new source file is one line in `config/sources.json`, not a new pipeline.
-- **Testable code:** transformations are plain functions, so the same code runs in notebooks and in unit tests.
-- **Fail early:** data-quality checks stop the pipeline before bad data reaches Gold.
-- **Cost-conscious:** serverless SQL and small job clusters keep running costs low.
+- Implement incremental data loading using Delta Lake MERGE.
+- Add pipeline failure notifications and monitoring.
+- Implement automated pipeline execution in Azure.
+- Add Power BI dashboard screenshots and reporting examples.
 
-## Known limitations and next steps
+## Author
 
-- Loads are full refreshes, which suits this fixed dataset. For live data, the next step is incremental loading with Delta MERGE.
-- Revenue uses the current product price because the source has no price history.
-- Planned: failure alerts, a run-log table, and dashboard screenshots after the first Azure deployment.
+**Velmurugan S**
 
----
+Aspiring Data Engineer | Python | SQL | PySpark | Azure
 
-**Author:** Your Name | LinkedIn: https://www.linkedin.com/in/your-profile | Email: your.email@example.com
+GitHub: https://github.com/velmurugan27s
+
+LinkedIn: https://www.linkedin.com/in/velmurugan-s-5702b8429/
